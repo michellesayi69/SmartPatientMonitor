@@ -90,17 +90,18 @@ bool saveToBuffer(const AppMessage& msg) {
   File file = SPIFFS.open("/buffer.txt", FILE_APPEND);
   if (!file) return false;
 
+  const size_t originalSize = file.size();
+  const size_t expectedRecordSize =
+      strlen(msg.topic) + 1 + strlen(msg.payload) + 1;
   const bool written = writeRecord(file, msg.topic, msg.payload);
   file.close();
   if (!written) return false;
 
-  // Verify that the appended record increased the file by the expected size.
+  // Verify the exact expected growth, not merely that the file is non-empty.
   File verify = SPIFFS.open("/buffer.txt", FILE_READ);
   if (!verify) return false;
-
-  const size_t expectedSize =
-      strlen(msg.topic) + 1 + strlen(msg.payload) + 1;
-  const bool sizeLooksValid = verify.size() >= expectedSize;
+  const bool sizeLooksValid =
+      verify.size() == originalSize + expectedRecordSize;
   verify.close();
   return sizeLooksValid;
 }
