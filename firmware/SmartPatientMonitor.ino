@@ -406,7 +406,7 @@ void sensorTask(void* pv) {
     spo2 = constrain(spo2 + random(-2, 3), 90, 100);
     temp = constrain(temp + random(-5, 6) / 10.0, 35.0, 39.5);
 
-    StaticJsonDocument<128> doc;
+    JsonDocument doc;
     doc["hr"] = hr;
     doc["spo2"] = spo2;
     doc["temp"] = temp;
