@@ -68,6 +68,8 @@ this broker.
   network task through FreeRTOS queues.
 - **Single MQTT owner:** PubSubClient calls are kept in the network task;
   the MQTT callback is invoked through that task's `client.loop()`.
+- **Bounded reconnect attempts:** MQTT connection attempts are rate-limited
+  to one every five seconds while Wi-Fi is connected.
 - **Edge threshold checks:** the firmware flags a critical state when
   heart rate is above 120 or SpO₂ is below 92. These are demonstration
   thresholds, not clinical recommendations.
