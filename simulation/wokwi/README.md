@@ -21,6 +21,16 @@ Wokwi does not compile the Arduino sketch. Build the binary first from the
 repository root using Arduino CLI, the ESP32 Arduino core version and library
 versions pinned in `.github/workflows/esp32-build.yml`.
 
+Before compiling, install the same board core and libraries used by CI:
+
+```bash
+arduino-cli core update-index
+arduino-cli core install esp32:esp32@3.3.12
+arduino-cli lib update-index
+arduino-cli lib install "PubSubClient@2.8.0"
+arduino-cli lib install "ArduinoJson@7.4.3"
+```
+
 1. Make a temporary sketch directory, for example
    `/tmp/SmartPatientMonitor`.
 2. Copy `firmware/SmartPatientMonitor.ino` into that directory, naming it
