@@ -17,6 +17,7 @@
 // ================= MQTT =================
 const char* mqtt_server = "broker.hivemq.com";
 const int mqtt_port = 1883;
+const unsigned long MQTT_RETRY_INTERVAL_MS = 5000;
 
 // ================= Pins =================
 const int LED_PIN = 2;
@@ -446,12 +447,16 @@ void sensorTask(void* pv) {
 void networkTask(void* pv) {
   AppMessage msg;
   unsigned long lastWifiAttempt = 0;
+  unsigned long lastMqttAttempt = 0;
 
   while (true) {
     bool connected = false;
 
     if (WiFi.status() == WL_CONNECTED) {
-      if (!client.connected()) {
+      if (!client.connected() &&
+          (lastMqttAttempt == 0 ||
+           millis() - lastMqttAttempt >= MQTT_RETRY_INTERVAL_MS)) {
+        lastMqttAttempt = millis();
         Serial.println("MQTT connecting...");
         if (client.connect("ESP32_SmartPatientMonitor")) {
           client.subscribe("patient/command");
