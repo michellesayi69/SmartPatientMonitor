@@ -22,7 +22,7 @@ repository root using Arduino CLI, the ESP32 Arduino core version and library
 versions pinned in `.github/workflows/esp32-build.yml`.
 
 1. Make a temporary sketch directory, for example
-   `/tmp/SmartPatientMonitor-Wokwi`.
+   `/tmp/SmartPatientMonitor`.
 2. Copy `firmware/SmartPatientMonitor.ino` into that directory, naming it
    `SmartPatientMonitor.ino`.
 3. Create a local `secrets.h` in that temporary directory with the Wokwi
