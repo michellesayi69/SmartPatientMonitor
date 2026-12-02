@@ -131,10 +131,22 @@ routine way to provision SPIFFS.
 5. Provision SPIFFS once if required, following the warning above.
 6. Build and upload `firmware/SmartPatientMonitor.ino`.
 
-A Wokwi project was used during earlier development, but the revised firmware
-on this branch has **not yet been verified in Wokwi or on physical hardware**.
-The current revision must be built and tested before any validation claim is
-made.
+## Wokwi simulation
+
+A separate ESP32-S3 Wokwi project configuration is available in
+[`simulation/wokwi/`](simulation/wokwi/README.md). It uses the Wokwi
+ESP32-S3 DevKitC-1 as a family-level stand-in, with a button on GPIO 4 and an
+external LED on GPIO 2. The simulation setup is prepared but has **not yet
+been run or verified**.
+
+The [original Wokwi project](https://wokwi.com/projects/464887465868320769)
+is retained as a historical development reference. It uses older firmware
+and an ESP32 DevKit board; it must not be presented as validation of the
+revised ESP32-S3 firmware.
+
+Wokwi's application-only firmware image is not sufficient evidence for
+SPIFFS durability or recovery. Those behaviors require a matching flash
+partition image and, ultimately, physical-board testing.
 
 ## Reproducible test checklist
 
