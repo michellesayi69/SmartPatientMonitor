@@ -131,6 +131,19 @@ routine way to provision SPIFFS.
 5. Provision SPIFFS once if required, following the warning above.
 6. Build and upload `firmware/SmartPatientMonitor.ino`.
 
+## Browser dashboard
+
+The optional browser dashboard is in [`dashboard/index.html`](dashboard/index.html).
+Open the file in a browser with an internet connection to view messages from
+the public HiveMQ WebSocket broker. It subscribes to the same
+`patient/sensor` and `patient/alert` topics as the firmware.
+
+The dashboard is a demonstration interface for synthetic readings, not a
+medical monitoring application. The broker and topic names are public and
+shared; do not publish or display real patient information. Its displayed
+threshold state is derived from each incoming simulated sample and is not a
+clinical assessment.
+
 ## Wokwi simulation
 
 A separate ESP32-S3 Wokwi project configuration is available in
