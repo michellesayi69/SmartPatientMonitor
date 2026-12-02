@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "author": "Michelle Sayi",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": -12,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "button1",
+      "top": 116,
+      "left": 220,
+      "attrs": {
+        "color": "green",
+        "label": "Alarm button",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": 120,
+      "left": -170,
+      "attrs": {
+        "color": "red",
+        "label": "Alarm LED"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "resistor1",
+      "top": 158,
+      "left": -92,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:2", "resistor1:1", "green", [ "h-40", "v160", "h-60" ] ],
+    [ "resistor1:2", "led1:A", "green", [ "h-30", "v-30" ] ],
+    [ "led1:C", "esp:GND.1", "black", [ "h-40", "v-80", "h-60" ] ],
+    [ "button1:1.l", "esp:4", "green", [ "h-80", "v-80" ] ],
+    [ "button1:2.r", "esp:GND.2", "black", [ "h-30", "v40" ] ]
+  ],
+  "dependencies": {}
+}
