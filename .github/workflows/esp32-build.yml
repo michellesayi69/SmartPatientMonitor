@@ -55,9 +55,9 @@ jobs:
 
       - name: Prepare Wokwi sketch directory
         run: |
-          mkdir -p "$RUNNER_TEMP/SmartPatientMonitor-Wokwi"
-          cp firmware/SmartPatientMonitor.ino "$RUNNER_TEMP/SmartPatientMonitor-Wokwi/SmartPatientMonitor.ino"
-          cat > "$RUNNER_TEMP/SmartPatientMonitor-Wokwi/secrets.h" <<'EOF'
+          mkdir -p "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor"
+          cp firmware/SmartPatientMonitor.ino "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor/SmartPatientMonitor.ino"
+          cat > "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor/secrets.h" <<'EOF'
           #define WIFI_SSID "Wokwi-GUEST"
           #define WIFI_PASSWORD ""
           EOF
@@ -69,7 +69,7 @@ jobs:
             --fqbn esp32:esp32:esp32s3 \
             --warnings all \
             --output-dir build/wokwi \
-            "$RUNNER_TEMP/SmartPatientMonitor-Wokwi"
+            "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor"
 
       - name: Validate dashboard JavaScript syntax
         run: |
