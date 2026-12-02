@@ -20,6 +20,7 @@ physical sensor integration and physical-board validation are deferred.
 | SPIFFS offline buffer | CI compile passed; storage/recovery not validated | Best-effort persistence and recovery safeguards |
 | Simulated vitals | CI compile passed; simulator not yet run | Constrained random values, not real measurements |
 | Wokwi setup | Configuration and firmware build prepared; simulator not yet run | ESP32-S3 DevKitC-1 stand-in |
+| Browser dashboard logic | CI behavior tests passed | Mocked MQTT events, telemetry, threshold recovery, malformed payloads, and connection states |
 | Physical sensors | Deferred | No physical sensor readings are currently collected |
 | Deep sleep | Present in source but disabled and unvalidated | `ENABLE_DEEP_SLEEP 0` |
 | Clinical validation | Not performed | Not intended for diagnosis or treatment |
@@ -180,10 +181,12 @@ partition image and, ultimately, physical-board testing.
 
 ## Reproducible test checklist
 
-The standard and Wokwi-targeted ESP32-S3 firmware builds passed in
-[GitHub Actions run #10](https://github.com/michellesayi69/SmartPatientMonitor/actions/runs/46913278529).
-This verifies compilation only. Runtime, simulator, network, SPIFFS, and
-physical-board checks below remain unperformed unless explicitly marked.
+The standard and Wokwi-targeted ESP32-S3 firmware builds and the
+browser-dashboard behavior tests passed in
+[GitHub Actions run #15](https://github.com/michellesayi69/SmartPatientMonitor/actions/runs/46913994788).
+This verifies compilation and the dashboard's mocked event-handling logic.
+It does not verify physical-board runtime, Wokwi execution, broker availability,
+SPIFFS durability, or power-loss recovery.
 
 | Test | Environment | Procedure |
 |---|---|---|
