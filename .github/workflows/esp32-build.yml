@@ -1,0 +1,50 @@
+name: ESP32-S3 firmware build
+
+on:
+  push:
+    branches:
+      - "portfolio/**"
+    paths:
+      - "firmware/**"
+      - ".github/workflows/esp32-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Configure Arduino CLI
+        run: arduino-cli config init
+
+      - name: Install ESP32-S3 platform
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+
+      - name: Install firmware libraries
+        run: |
+          arduino-cli lib update-index
+          arduino-cli lib install "PubSubClient"
+          arduino-cli lib install "ArduinoJson"
+
+      - name: Prepare sketch directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/SmartPatientMonitor"
+          cp firmware/SmartPatientMonitor.ino "$RUNNER_TEMP/SmartPatientMonitor/SmartPatientMonitor.ino"
+          cp firmware/secrets.h.example "$RUNNER_TEMP/SmartPatientMonitor/secrets.h"
+
+      - name: Compile for ESP32-S3
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32s3 \
+            --warnings all \
+            "$RUNNER_TEMP/SmartPatientMonitor"
