@@ -65,7 +65,7 @@ assert.equal(connectionOptions.reconnectPeriod, 3000);
 assert.equal(connectionOptions.connectTimeout, 10000);
 
 handlers.connect();
-assert.deepEqual(subscribedTopics, ["patient/sensor", "patient/alert"]);
+assert.deepEqual(Array.from(subscribedTopics), ["patient/sensor", "patient/alert"]);
 
 function sendSensor(data) {
   handlers.message("patient/sensor", {
