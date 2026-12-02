@@ -1,5 +1,9 @@
 name: ESP32-S3 firmware build
 
+concurrency:
+  group: smartpatientmonitor-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
