@@ -75,22 +75,8 @@ jobs:
             --output-dir build/wokwi \
             "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor"
 
-      - name: Validate dashboard JavaScript syntax
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          html = Path("dashboard/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
-          inline_scripts = [script for script in scripts if script.strip()]
-          if not inline_scripts:
-              raise SystemExit("No inline dashboard JavaScript found")
-          Path("/tmp/dashboard-inline.js").write_text(
-              "\\n".join(inline_scripts), encoding="utf-8"
-          )
-          PY
-          node --check /tmp/dashboard-inline.js
+      - name: Test dashboard telemetry and alert handling
+        run: node dashboard/tests/dashboard.test.cjs
 
       - name: Upload firmware build artifacts
         uses: actions/upload-artifact@v4
