@@ -1,113 +1,166 @@
 # SmartPatientMonitor — IoT Patient Vitals Monitor
 
-[![ESP32-S3](https://img.shields.io/badge/ESP32--S3-Arduino-red.svg)](https://www.espressif.com/)
-[![FreeRTOS](https://img.shields.io/badge/FreeRTOS-Multitasking-darkblue.svg)](https://www.freertos.org/)
-[![MQTT](https://img.shields.io/badge/MQTT-PubSubClient-purple.svg)](https://mqtt.org/)
+An ESP32-S3 embedded-systems prototype that generates simulated physiological
+readings, performs on-device threshold checks, and sends readings and alerts
+through MQTT. It demonstrates FreeRTOS task coordination, message queues,
+network communication, and best-effort offline buffering.
 
-An embedded IoT healthcare monitoring system that generates physiological
-vitals on an ESP32-S3, performs edge-based threshold detection, and streams
-data over MQTT. The firmware includes fault-tolerant buffering and adaptive 
-power management. Physical sensor integration is planned; the current build 
-uses simulated vitals and is validated in Wokwi.
+**Important:** This is an educational prototype, not a medical device. It has
+not been clinically validated. The current firmware uses simulated vitals;
+physical sensor integration and physical-board validation are deferred.
 
-*Note: This is a pure embedded systems project. The companion Android app was 
-deprecated to keep the scope focused on the hardware and firmware.*
+## Project status
 
----
-
-## Project Status
-
-| Component | Status |
-|-----------|--------|
-| ESP32-S3 firmware (FreeRTOS, MQTT, threshold alerts, SPIFFS buffering) | ✅ Complete — simulated sensor input, Wokwi-verified |
-| Adaptive deep sleep | 🟡 Implemented — disabled in demo build (`ENABLE_DEEP_SLEEP 0`) |
-| Physical hardware integration | ⏸ Deferred — board delivery delayed; Wokwi used as substitute |
-| MQTT Data Dashboard (Web/Node-RED) | 🚧 Planned — for viewing the data without a custom app |
-
----
+| Component | Status | Notes |
+|---|---|---|
+| ESP32-S3 firmware | Implemented in source; current revision not yet tested | Arduino/C++ |
+| FreeRTOS tasks and queues | Implemented in source; current revision not yet tested | Sensor, network, and alert/button tasks |
+| MQTT communication | Implemented in source; current revision not yet tested | PubSubClient, public broker, QoS 0 |
+| Edge threshold checks | Implemented in source; current revision not yet tested | Heart-rate and SpO₂ thresholds |
+| SPIFFS offline buffer | Implemented in source; current revision not yet tested | Best-effort persistence and recovery safeguards |
+| Simulated vitals | Implemented in source | Constrained random values, not real measurements |
+| Physical sensors | Deferred | No physical sensor readings are currently collected |
+| Deep sleep | Present in source but disabled and unvalidated | `ENABLE_DEEP_SLEEP 0` |
+| Clinical validation | Not performed | Not intended for diagnosis or treatment |
 
 ## Architecture
-┌──────────────────┐ MQTT ┌────────────────┐ MQTT ┌─────────────────┐
-│ ESP32-S3 │ ────────► │ MQTT Broker │ ◄──────── │ MQTT Client / │
-│ (FreeRTOS) │ │ (HiveMQ) │ │ Web Dashboard │
-└──────────────────┘ └────────────────┘ └─────────────────┘**MQTT topics:**
+
+```text
+                  ESP32-S3
+  ┌───────────────────────────────────────────┐
+  │                                           │
+  │  SensorTask ───────┐                      │
+  │  (simulated data)  │                      │
+  │                    ▼                      │
+  │              Sensor Queue ──────┐         │
+  │                                 │         │
+  │  AlertTask ─── Alert Queue ─────┼──► NetworkTask
+  │  (button/LED)                   │    (sole MQTT owner)
+  │                                 │         │
+  │                                 │         ├──► MQTT broker
+  │                                 │         │
+  │                                 └─────────┴──► SPIFFS buffer
+  └───────────────────────────────────────────┘
+```
+
+The sensor and alert tasks enqueue messages. The network task owns all
+PubSubClient operations and drains the alert queue before the sensor queue.
+When publishing is unavailable or fails locally, it attempts to append the
+message to SPIFFS.
+
+## MQTT topics
 
 | Topic | Direction | Payload |
-|-------|-----------|---------|
-| `patient/sensor` | ESP32 → Broker | JSON: `{"hr":75,"spo2":98,"temp":36.5}` |
-| `patient/alert` | ESP32 → Broker | Text: `CRITICAL` |
-| `patient/command` | Client → Broker → ESP32 | Text: `ALARM_ON` / `ALARM_OFF` |
+|---|---|---|
+| `patient/sensor` | Device → broker | JSON containing `hr`, `spo2`, and `temp` |
+| `patient/alert` | Device → broker | `CRITICAL`, `ALARM_ON`, or `ALARM_OFF` |
+| `patient/command` | Client → device | `ALARM_ON` or `ALARM_OFF` |
 
----
+The public HiveMQ broker used by the demo is unauthenticated and unencrypted
+on port 1883. Do not send real patient information or sensitive data through
+this broker.
 
-## Firmware features (implemented)
+## Implemented behavior
 
-- **FreeRTOS multitasking** — Three independent tasks: sensor acquisition,
-  network management, and alert handling.
-- **Edge anomaly detection** — Critical thresholds (HR > 120 or SpO₂ < 92)
-  are checked on the device and published immediately.
-- **SPIFFS buffering** — If MQTT is unavailable, readings are appended to a
-  flash file and replayed on reconnect.
-- **Adaptive deep sleep** — Implemented but disabled in the demo build.
-- **Two-way MQTT control** — The device subscribes to `patient/command` so a
-  client can trigger or clear an alarm remotely.
+- **FreeRTOS task separation:** sensor generation, network/MQTT handling, and
+  button/LED handling run in separate tasks.
+- **Queue-based communication:** sensor and alert tasks pass messages to the
+  network task through FreeRTOS queues.
+- **Single MQTT owner:** PubSubClient calls are kept in the network task;
+  the MQTT callback is invoked through that task's `client.loop()`.
+- **Edge threshold checks:** the firmware flags a critical state when
+  heart rate is above 120 or SpO₂ is below 92. These are demonstration
+  thresholds, not clinical recommendations.
+- **Notification cooldown:** repeated notifications for a continuous
+  critical state are rate-limited; a normal reading resets the notification
+  cycle.
+- **Best-effort offline buffering:** messages are appended to SPIFFS when
+  the network is unavailable or a local publish attempt fails.
+- **Remote and physical controls:** MQTT commands and the local button can
+  change the alarm state. A subsequent sensor sample recalculates the state
+  from the simulated readings.
 
----
+## Buffering and recovery limitations
 
-## Tech stack
+The buffer stores records as `topic|payload`, one record per line. During
+replay, records are published in order until a publish failure or malformed
+record is encountered. The remaining records are written to a temporary file,
+verified, and then installed using a backup-file sequence.
 
-| Layer | Technology |
-|-------|------------|
-| Firmware language | C++ (Arduino framework) |
-| Microcontroller | ESP32-S3-NANO |
-| RTOS | FreeRTOS |
-| Communication | MQTT (PubSubClient) |
-| Serialization | ArduinoJson |
-| Flash storage | SPIFFS |
-| Simulation | Wokwi |
+- If a malformed record is encountered, it and all later records are
+  preserved. That record blocks later replay until the buffer is manually
+  inspected and repaired.
+- If both `/buffer.txt` and `/buffer.bak` exist at startup, the firmware
+  preserves both and disables further buffering pending manual recovery. It
+  does not guess which copy is authoritative.
+- If power is lost during the file swap, recovery may require manual
+  inspection. SPIFFS rename operations are not a transactional storage
+  system, and this procedure is not crash-proof.
+- If a message was published but power is lost before the buffer update is
+  completed, that message may be published again after recovery.
+- MQTT QoS 0 is best effort. A successful `client.publish()` return does not
+  confirm that the broker received or stored the message.
+- If SPIFFS is unavailable, full, or a write fails, messages can be lost.
+  Messages can also be dropped if the in-memory queues fill.
+- Only one queued message is handled per network-task iteration. Alert
+  messages are given priority over sensor messages.
 
----
+## SPIFFS first-time provisioning
 
-## How to run the firmware
+The firmware calls `SPIFFS.begin(false)` so a mount failure does not trigger
+automatic formatting and erase potentially recoverable data.
 
-**Wokwi simulator (no board required):** 
-https://wokwi.com/projects/464887465868320769
+If the device's SPIFFS partition has never been formatted, perform a
+**deliberate one-time formatting operation** using a dedicated provisioning
+sketch for the correct ESP32 board and partition layout. That sketch should
+mount SPIFFS without auto-formatting, explicitly call `SPIFFS.format()`,
+check the result, and then stop. Upload the normal project firmware afterward.
 
-**Physical hardware (when the board arrives):**
-1. Install Arduino IDE and the ESP32 board manager.
-2. Install libraries: PubSubClient, ArduinoJson.
-3. Copy `firmware/secrets.h.example` to `firmware/secrets.h` and add WiFi credentials.
-4. Select **Tools → Board → ESP32S3 Dev Module** and upload.
+**Warning:** Formatting erases all data stored in SPIFFS, including buffered
+messages and recovery files. Never format a device if its buffer may contain
+data you need to preserve. Do not use a general flash-erase operation as a
+routine way to provision SPIFFS.
 
-**Viewing the data:**
-Use any MQTT client (like MQTTX or the HiveMQ web client) to subscribe to `patient/sensor` on `broker.hivemq.com:1883`.
+## Setup
 
----
+1. Install the ESP32 Arduino board support package.
+2. Install the PubSubClient and ArduinoJson libraries.
+3. Create `firmware/secrets.h` with `WIFI_SSID` and `WIFI_PASSWORD`
+   definitions. Keep this file out of Git; do not commit credentials.
+4. Select the appropriate ESP32-S3 board and partition layout.
+5. Provision SPIFFS once if required, following the warning above.
+6. Build and upload `firmware/SmartPatientMonitor.ino`.
 
-## Known limitations
+A Wokwi project was used during earlier development, but the revised firmware
+on this branch has **not yet been verified in Wokwi or on physical hardware**.
+The current revision must be built and tested before any validation claim is
+made.
 
-- **Simulated vitals** — constrained random numbers; real sensors planned.
-- **Public MQTT broker** — unauthenticated and unencrypted; fine for a demo.
-- **Deep sleep disabled** — `ENABLE_DEEP_SLEEP` is `0` in the demo build.
-- **Buffered alerts replay to `patient/sensor`** — a known firmware bug; alerts
-  saved during an outage appear as sensor readings on reconnect.
+## Reproducible test checklist
 
----
+All statuses below are **Not yet tested on this revised firmware**.
 
-## Future work
+| Test | Environment | Procedure |
+|---|---|---|
+| Build and startup | Wokwi / physical board | Compile the revised sketch and confirm tasks start without allocation errors |
+| Initial Wi-Fi failure and recovery | Wokwi / physical board | Use invalid credentials, then restore valid credentials and observe reconnect attempts |
+| First critical alert | Wokwi / physical board | Force a simulated reading above the HR threshold and check the Serial log |
+| Cooldown reset | Wokwi / physical board | Trigger critical readings, return to normal, then trigger critical readings again |
+| Queue priority and offline draining | Wokwi / physical board | Disconnect MQTT and observe alert/sensor queue handling and SPIFFS writes |
+| Remote command | Wokwi / physical board | Publish `ALARM_ON` and `ALARM_OFF` to `patient/command` |
+| Replay after reconnect | Physical board recommended | Create buffered records, reconnect, and inspect published topics and remaining buffer |
+| Interrupted swap recovery | Physical board | Interrupt power during replay and inspect `/buffer.txt`, `/buffer.bak`, and `/temp.txt` |
+| Malformed record preservation | Physical board | Insert a malformed line and verify that it and later records remain preserved |
+| SPIFFS write failure | Physical board | Simulate a full or failing filesystem and verify that the firmware reports failure without claiming delivery |
 
-1. Fix buffered-alert topic and unsafe MQTT callback string in firmware.
-2. Enable adaptive deep sleep after power measurement on real hardware.
-3. Connect real sensors (MAX30100, DS18B20).
-4. Add TLS to MQTT (`mqtts://` on 8883).
-5. Build a lightweight HTML/JS dashboard to subscribe to the MQTT topics.
+## Contribution and ownership
 
----
+The project was designed and architected by Michelle Sayi. Coding and
+implementation assistance was received during development. Contributions
+included system design, architecture decisions, integration, and project
+validation activities. The current revised firmware still requires the tests
+listed above; no new test results are claimed here.
 
 ## License
 
 MIT — see the `LICENSE` file.
-
-## Author
-
-Michelle Sayi — [GitHub](https://github.com/michellesayi69)
