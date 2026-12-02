@@ -146,6 +146,18 @@ shared; do not publish or display real patient information. Its displayed
 threshold state is derived from each incoming simulated sample and is not a
 clinical assessment.
 
+### Dashboard verification checklist
+
+These are manual checks to perform; they are **not yet recorded as passed**:
+
+- Confirm the dashboard connects and subscribes to both MQTT topics.
+- Confirm new sensor JSON updates all three displayed values.
+- Confirm an HR value above 120 or SpO₂ below 92 displays a critical demo state.
+- Confirm a later normal sample clears the previous critical state.
+- Confirm `ALARM_ON` and `ALARM_OFF` messages display their respective states.
+- Confirm malformed sensor JSON does not break subsequent dashboard updates.
+- Disconnect and restore network access to observe offline and reconnect messages.
+
 ## Wokwi simulation
 
 A separate ESP32-S3 Wokwi project configuration is available in
