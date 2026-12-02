@@ -13,12 +13,13 @@ physical sensor integration and physical-board validation are deferred.
 
 | Component | Status | Notes |
 |---|---|---|
-| ESP32-S3 firmware | Implemented in source; current revision not yet tested | Arduino/C++ |
-| FreeRTOS tasks and queues | Implemented in source; current revision not yet tested | Sensor, network, and alert/button tasks |
-| MQTT communication | Implemented in source; current revision not yet tested | PubSubClient, public broker, QoS 0 |
-| Edge threshold checks | Implemented in source; current revision not yet tested | Heart-rate and SpO₂ thresholds |
-| SPIFFS offline buffer | Implemented in source; current revision not yet tested | Best-effort persistence and recovery safeguards |
-| Simulated vitals | Implemented in source | Constrained random values, not real measurements |
+| ESP32-S3 firmware | CI compile passed; runtime not yet tested | Arduino/C++, ESP32 Arduino core 3.3.12 |
+| FreeRTOS tasks and queues | CI compile passed; runtime not yet tested | Sensor, network, and alert/button tasks |
+| MQTT communication | CI compile passed; broker integration not yet simulator-tested | PubSubClient, public broker, QoS 0 |
+| Edge threshold checks | CI compile passed; runtime not yet tested | Heart-rate and SpO₂ demonstration thresholds |
+| SPIFFS offline buffer | CI compile passed; storage/recovery not validated | Best-effort persistence and recovery safeguards |
+| Simulated vitals | CI compile passed; simulator not yet run | Constrained random values, not real measurements |
+| Wokwi setup | Configuration and firmware build prepared; simulator not yet run | ESP32-S3 DevKitC-1 stand-in |
 | Physical sensors | Deferred | No physical sensor readings are currently collected |
 | Deep sleep | Present in source but disabled and unvalidated | `ENABLE_DEEP_SLEEP 0` |
 | Clinical validation | Not performed | Not intended for diagnosis or treatment |
@@ -179,11 +180,14 @@ partition image and, ultimately, physical-board testing.
 
 ## Reproducible test checklist
 
-All statuses below are **Not yet tested on this revised firmware**.
+The standard and Wokwi-targeted ESP32-S3 firmware builds passed in
+[GitHub Actions run #10](https://github.com/michellesayi69/SmartPatientMonitor/actions/runs/46913278529).
+This verifies compilation only. Runtime, simulator, network, SPIFFS, and
+physical-board checks below remain unperformed unless explicitly marked.
 
 | Test | Environment | Procedure |
 |---|---|---|
-| Build and startup | Wokwi / physical board | Compile the revised sketch and confirm tasks start without allocation errors |
+| Task startup and allocation | Wokwi / physical board | Start the compiled sketch and confirm tasks start without allocation errors |
 | Initial Wi-Fi failure and recovery | Wokwi / physical board | Use invalid credentials, then restore valid credentials and observe reconnect attempts |
 | First critical alert | Wokwi / physical board | Force a simulated reading above the HR threshold and check the Serial log |
 | Cooldown reset | Wokwi / physical board | Trigger critical readings, return to normal, then trigger critical readings again |
