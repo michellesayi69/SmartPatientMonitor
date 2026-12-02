@@ -52,7 +52,7 @@ versions pinned in `.github/workflows/esp32-build.yml`.
 
 The GitHub Actions workflow also builds a Wokwi-configured binary and
 publishes it as a workflow artifact. Downloading that artifact is an
-alternative to compiling locally; place its contents in `build/wokwi`.
+alternative to compiling locally. Extract the artifact into the repository's `build/` directory so that its `wokwi/` subdirectory lands at `build/wokwi`.
 
 ## What this simulation can help check
 
