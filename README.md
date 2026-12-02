@@ -146,6 +146,8 @@ shared; do not publish or display real patient information. Its displayed
 threshold state is derived from each incoming simulated sample and is not a
 clinical assessment.
 
+Run the dependency-free dashboard behavior tests with `node dashboard/tests/dashboard.test.cjs`. They exercise telemetry rendering, threshold alerts, recovery, manual alarm messages, malformed payloads, and connection-state handling using a mocked MQTT client.
+
 ### Dashboard verification checklist
 
 These are manual checks to perform; they are **not yet recorded as passed**:
