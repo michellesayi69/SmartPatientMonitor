@@ -188,7 +188,7 @@ partition image and, ultimately, physical-board testing.
 
 The standard and Wokwi-targeted ESP32-S3 firmware builds and the
 browser-dashboard behavior tests passed in
-[GitHub Actions run #15](https://github.com/michellesayi69/SmartPatientMonitor/actions/runs/46913994788).
+[GitHub Actions run #20](https://github.com/michellesayi69/SmartPatientMonitor/actions/runs/47026129551).
 This verifies compilation and the dashboard's mocked event-handling logic.
 It does not verify physical-board runtime, Wokwi execution, broker availability,
 SPIFFS durability, or power-loss recovery.
