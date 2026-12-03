@@ -189,6 +189,15 @@ partition image and, ultimately, physical-board testing.
 The standard and Wokwi-targeted ESP32-S3 firmware builds and the
 browser-dashboard behavior tests passed in
 [GitHub Actions run #20](https://github.com/michellesayi69/SmartPatientMonitor/actions/runs/47026129551).
+The workflow also validates the Wokwi diagram, GPIO connections, and compiled
+firmware/ELF paths. This verifies configuration and compilation, not execution
+inside the Wokwi simulator.
+
+The compiler reported approximately 928 KB of application code for the
+standard build (70% of the configured 1,310,720-byte application partition)
+and 46,136 bytes of global variables (14% of 327,680 bytes). These are
+compile-time size figures, not runtime memory or power measurements.
+
 This verifies compilation and the dashboard's mocked event-handling logic.
 It does not verify physical-board runtime, Wokwi execution, broker availability,
 SPIFFS durability, or power-loss recovery.
