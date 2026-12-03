@@ -1,4 +1,4 @@
-# SmartPatientMonitor — IoT Patient Vitals Monitor
+# SmartPatientMonitor — ESP32-S3 IoT Monitoring Prototype
 
 An ESP32-S3 embedded-systems prototype that generates simulated physiological
 readings, performs on-device threshold checks, and sends readings and alerts
