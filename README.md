@@ -94,6 +94,11 @@ verified, and then installed using a backup-file sequence.
 - If a malformed record is encountered, it and all later records are
   preserved. That record blocks later replay until the buffer is manually
   inspected and repaired.
+- Before appending a record, the firmware creates `/buffer.pending`.
+  It removes the marker only after the append and file-size check succeed. If
+  the marker remains at startup, the firmware disables buffering and
+  preserves the files for manual inspection; it does not risk replaying a
+  possibly partial final record.
 - If both `/buffer.txt` and `/buffer.bak` exist at startup, the firmware
   preserves both and disables further buffering pending manual recovery. It
   does not guess which copy is authoritative.
@@ -197,6 +202,7 @@ SPIFFS durability, or power-loss recovery.
 | Queue priority and offline draining | Wokwi / physical board | Disconnect MQTT and observe alert/sensor queue handling and SPIFFS writes |
 | Remote command | Wokwi / physical board | Publish `ALARM_ON` and `ALARM_OFF` to `patient/command` |
 | Replay after reconnect | Physical board recommended | Create buffered records, reconnect, and inspect published topics and remaining buffer |
+| Interrupted append recovery | Physical board | Interrupt power after `/buffer.pending` is created and confirm startup preserves the buffer and disables replay |
 | Interrupted swap recovery | Physical board | Interrupt power during replay and inspect `/buffer.txt`, `/buffer.bak`, and `/temp.txt` |
 | Malformed record preservation | Physical board | Insert a malformed line and verify that it and later records remain preserved |
 | SPIFFS write failure | Physical board | Simulate a full or failing filesystem and verify that the firmware reports failure without claiming delivery |
