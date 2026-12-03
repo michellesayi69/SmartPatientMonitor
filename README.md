@@ -1,5 +1,7 @@
 # SmartPatientMonitor — ESP32-S3 IoT Monitoring Prototype
 
+[![ESP32-S3 CI](https://github.com/michellesayi69/SmartPatientMonitor/actions/workflows/esp32-build.yml/badge.svg?branch=main)](https://github.com/michellesayi69/SmartPatientMonitor/actions/workflows/esp32-build.yml)
+
 An ESP32-S3 embedded-systems prototype that generates simulated physiological
 readings, performs on-device threshold checks, and sends readings and alerts
 through MQTT. It demonstrates FreeRTOS task coordination, message queues,
