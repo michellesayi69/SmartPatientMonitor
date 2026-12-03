@@ -13,6 +13,14 @@ on:
       - "simulation/wokwi/**"
       - "dashboard/**"
       - ".github/workflows/esp32-build.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "firmware/**"
+      - "simulation/wokwi/**"
+      - "dashboard/**"
+      - ".github/workflows/esp32-build.yml"
   workflow_dispatch:
 
 permissions:
