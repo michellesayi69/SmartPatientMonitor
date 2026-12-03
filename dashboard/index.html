@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartPatientMonitor | Live Telemetry</title>
+    <title>SmartPatientMonitor | Simulated Telemetry Demo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
@@ -307,11 +307,23 @@
                     return;
                 }
 
-                const hr = Number(data.hr);
-                const spo2 = Number(data.spo2);
-                const temp = Number(data.temp);
+                if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+                    setStatus('Sensor message must be a JSON object', 'error');
+                    return;
+                }
 
-                if (![hr, spo2, temp].every(Number.isFinite)) {
+                const { hr, spo2, temp } = data;
+                const readingsAreValid =
+                    typeof hr === 'number' &&
+                    Number.isInteger(hr) &&
+                    typeof spo2 === 'number' &&
+                    Number.isInteger(spo2) &&
+                    typeof temp === 'number' &&
+                    Number.isFinite(hr) &&
+                    Number.isFinite(spo2) &&
+                    Number.isFinite(temp);
+
+                if (!readingsAreValid) {
                     setStatus('Sensor message is missing valid numeric readings', 'error');
                     return;
                 }
