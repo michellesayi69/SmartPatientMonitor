@@ -110,6 +110,20 @@ assert.equal(elements.status.className, "status-banner error");
 sendSensor({ hr: "invalid", spo2: 98, temp: 36.9 });
 assert.equal(elements.status.className, "status-banner error");
 
+for (const malformed of [
+  null,
+  [],
+  {},
+  { hr: 75, spo2: 98 },
+  { hr: null, spo2: 98, temp: 36.9 },
+  { hr: "75", spo2: 98, temp: 36.9 }
+]) {
+  handlers.message("patient/sensor", {
+    toString: () => JSON.stringify(malformed)
+  });
+  assert.equal(elements.status.className, "status-banner error");
+}
+
 handlers.reconnect();
 assert.equal(elements.status.className, "status-banner warning");
 handlers.offline();
