@@ -218,9 +218,11 @@ compile-time size figures, not runtime memory or power measurements.
 
 The project was designed and architected by Michelle Sayi. Coding and
 implementation assistance was received during development. Contributions
-included system design, architecture decisions, integration, and project
-validation activities. The current revised firmware still requires the tests
-listed above; no new test results are claimed here.
+included system design, architecture decisions, firmware/dashboard
+integration, documentation, and the test/CI plan. The current CI verifies
+firmware compilation, Wokwi configuration paths, and mocked dashboard
+behavior. Physical-board runtime, actual Wokwi execution, broker integration,
+SPIFFS durability, and power-loss recovery remain unverified.
 
 ## License
 
