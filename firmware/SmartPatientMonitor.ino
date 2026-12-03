@@ -88,23 +88,65 @@ bool writeRecord(File& file, const char* topic, const char* payload) {
 bool saveToBuffer(const AppMessage& msg) {
   if (!spiffsAvailable || spiffsRecoveryRequired) return false;
 
+  // Persist an intent marker before appending. If power is lost during the
+  // append or before the marker is removed, startup will stop and preserve
+  // the files for manual inspection rather than replaying a partial record.
+  if (SPIFFS.exists("/buffer.pending")) {
+    markSpiffsRecoveryRequired("pending append marker already exists");
+    return false;
+  }
+
+  File marker = SPIFFS.open("/buffer.pending", FILE_WRITE);
+  if (!marker) return false;
+  marker.close();
+
+  File markerCheck = SPIFFS.open("/buffer.pending", FILE_READ);
+  if (!markerCheck) {
+    markSpiffsRecoveryRequired("could not verify pending append marker");
+    return false;
+  }
+  const bool markerValid = markerCheck.size() == 0;
+  markerCheck.close();
+  if (!markerValid) {
+    markSpiffsRecoveryRequired("pending append marker is invalid");
+    return false;
+  }
+
   File file = SPIFFS.open("/buffer.txt", FILE_APPEND);
-  if (!file) return false;
+  if (!file) {
+    markSpiffsRecoveryRequired("could not open buffer after creating pending marker");
+    return false;
+  }
 
   const size_t originalSize = file.size();
   const size_t expectedRecordSize =
       strlen(msg.topic) + 1 + strlen(msg.payload) + 1;
   const bool written = writeRecord(file, msg.topic, msg.payload);
   file.close();
-  if (!written) return false;
+  if (!written) {
+    markSpiffsRecoveryRequired("buffer append failed; pending marker retained");
+    return false;
+  }
 
   // Verify the exact expected growth, not merely that the file is non-empty.
   File verify = SPIFFS.open("/buffer.txt", FILE_READ);
-  if (!verify) return false;
+  if (!verify) {
+    markSpiffsRecoveryRequired("could not reopen buffer after append");
+    return false;
+  }
   const bool sizeLooksValid =
       verify.size() == originalSize + expectedRecordSize;
   verify.close();
-  return sizeLooksValid;
+  if (!sizeLooksValid) {
+    markSpiffsRecoveryRequired("buffer size did not match the appended record");
+    return false;
+  }
+
+  if (!SPIFFS.remove("/buffer.pending")) {
+    markSpiffsRecoveryRequired("append verified but pending marker could not be removed");
+    return false;
+  }
+  return true;
 }
 
 // FNV-1a checksum used only to compare the replacement file with the exact
@@ -132,6 +174,13 @@ void prepareSpiffsFiles() {
   const bool hasBuffer = SPIFFS.exists("/buffer.txt");
   const bool hasBackup = SPIFFS.exists("/buffer.bak");
   const bool hasTemp = SPIFFS.exists("/temp.txt");
+  const bool hasPendingAppend = SPIFFS.exists("/buffer.pending");
+
+  if (hasPendingAppend) {
+    markSpiffsRecoveryRequired(
+        "pending append marker exists; buffer may contain a partial record");
+    return;
+  }
 
   if (hasBackup && hasBuffer) {
     markSpiffsRecoveryRequired(
