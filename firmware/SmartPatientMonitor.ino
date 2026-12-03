@@ -85,6 +85,8 @@ bool writeRecord(File& file, const char* topic, const char* payload) {
   return ok;
 }
 
+void markSpiffsRecoveryRequired(const char* reason);
+
 bool saveToBuffer(const AppMessage& msg) {
   if (!spiffsAvailable || spiffsRecoveryRequired) return false;
 
