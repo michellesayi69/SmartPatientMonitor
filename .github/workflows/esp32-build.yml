@@ -1,0 +1,124 @@
+name: ESP32-S3 firmware build
+
+concurrency:
+  group: smartpatientmonitor-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "portfolio/**"
+    paths:
+      - "firmware/**"
+      - "simulation/wokwi/**"
+      - "dashboard/**"
+      - ".github/workflows/esp32-build.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "firmware/**"
+      - "simulation/wokwi/**"
+      - "dashboard/**"
+      - ".github/workflows/esp32-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Configure Arduino CLI
+        run: arduino-cli config init
+
+      - name: Install ESP32-S3 platform
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.12
+
+      - name: Install firmware libraries
+        run: |
+          arduino-cli lib update-index
+          arduino-cli lib install "PubSubClient@2.8.0"
+          arduino-cli lib install "ArduinoJson@7.4.3"
+
+      - name: Prepare standard sketch directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/SmartPatientMonitor"
+          cp firmware/SmartPatientMonitor.ino "$RUNNER_TEMP/SmartPatientMonitor/SmartPatientMonitor.ino"
+          cp firmware/secrets.h.example "$RUNNER_TEMP/SmartPatientMonitor/secrets.h"
+
+      - name: Compile standard ESP32-S3 firmware
+        run: |
+          mkdir -p build/standard
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32s3 \
+            --warnings all \
+            --output-dir build/standard \
+            "$RUNNER_TEMP/SmartPatientMonitor"
+
+      - name: Prepare Wokwi sketch directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor"
+          cp firmware/SmartPatientMonitor.ino "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor/SmartPatientMonitor.ino"
+          cat > "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor/secrets.h" <<'EOF'
+          #define WIFI_SSID "Wokwi-GUEST"
+          #define WIFI_PASSWORD ""
+          EOF
+
+      - name: Compile Wokwi ESP32-S3 firmware
+        run: |
+          mkdir -p build/wokwi
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32s3 \
+            --warnings all \
+            --output-dir build/wokwi \
+            "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor"
+
+      - name: Validate Wokwi circuit and firmware paths
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import tomllib
+
+          project = pathlib.Path("simulation/wokwi")
+          diagram = json.loads((project / "diagram.json").read_text(encoding="utf-8"))
+          config = tomllib.loads((project / "wokwi.toml").read_text(encoding="utf-8"))
+
+          parts = {part["id"]: part["type"] for part in diagram["parts"]}
+          assert parts.get("esp") == "board-esp32-s3-devkitc-1", parts
+          assert config["wokwi"]["version"] == 1
+
+          connected = {frozenset(connection[:2]) for connection in diagram["connections"]}
+          assert frozenset(("esp:2", "resistor1:1")) in connected
+          assert frozenset(("button1:1.l", "esp:4")) in connected
+
+          for key in ("firmware", "elf"):
+              artifact = (project / config["wokwi"][key]).resolve()
+              assert artifact.is_file(), f"Missing Wokwi {key}: {artifact}"
+
+          print("Wokwi diagram, ESP32-S3 board, GPIO connections, firmware and ELF paths are valid.")
+          PY
+
+      - name: Test dashboard telemetry and alert handling
+        run: node dashboard/tests/dashboard.test.cjs
+
+      - name: Upload firmware build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: smartpatientmonitor-esp32s3-firmware
+          if-no-files-found: error
+          path: |
+            build/standard/*.bin
+            build/standard/*.elf
+            build/wokwi/*.bin
+            build/wokwi/*.elf

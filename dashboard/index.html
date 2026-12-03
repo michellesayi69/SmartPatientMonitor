@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartPatientMonitor | Live Telemetry</title>
+    <title>SmartPatientMonitor | Simulated Telemetry Demo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
@@ -61,6 +61,8 @@
 
         .dashboard {
             display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
             gap: 2rem;
             perspective: 1000px;
         }
@@ -146,6 +148,64 @@
             animation: pulseAlert 1s infinite alternate;
         }
 
+        .status-banner.warning {
+            background: rgba(245, 158, 11, 0.12);
+            border-color: var(--accent-orange);
+            color: #fcd34d;
+        }
+
+        .status-banner.error {
+            background: rgba(239, 68, 68, 0.10);
+            border-color: rgba(239, 68, 68, 0.55);
+            color: #fecaca;
+            animation: none;
+        }
+
+        .demo-note {
+            max-width: 760px;
+            margin: 1.5rem auto 0;
+            padding: 0 1.25rem;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.5;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 720px) {
+            body {
+                padding: 2rem 1rem;
+                overflow: auto;
+            }
+
+            .header {
+                margin-bottom: 1.5rem;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .dashboard {
+                gap: 1rem;
+            }
+
+            .card {
+                width: min(100%, 220px);
+                padding: 1.5rem;
+            }
+
+            .value {
+                font-size: 2.8rem;
+            }
+
+            .status-banner {
+                margin-top: 1.5rem;
+                padding: 0.9rem 1.25rem;
+                text-align: center;
+                max-width: 90%;
+            }
+        }
+
         /* Heartbeat Animation */
         @keyframes heartbeat {
             0% { transform: scale(1); }
@@ -172,8 +232,10 @@
 
     <div class="header">
         <h1>SmartPatientMonitor</h1>
-        <p>Live ESP32 Telemetry</p>
+        <p>SIMULATED VITALS • DEMO ONLY</p>
     </div>
+
+    <p class="demo-note">This dashboard displays synthetic demonstration readings from the ESP32-S3 firmware. It is not connected to medical sensors and must not be used for diagnosis, treatment, or real patient monitoring.</p>
 
     <div class="dashboard">
         <div class="card hr">
@@ -201,52 +263,97 @@
         </div>
     </div>
 
-    <div id="status" class="status-banner">Connecting to MQTT...</div>
+    <div id="status" class="status-banner warning" role="status" aria-live="polite">Connecting to MQTT...</div>
 
     <script>
-        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+        // Public demo broker and shared topics: never publish real patient data.
+        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {
+            reconnectPeriod: 3000,
+            connectTimeout: 10000
+        });
+
         const hrElement = document.getElementById('hr');
+        const spo2Element = document.getElementById('spo2');
+        const tempElement = document.getElementById('temp');
         const statusEl = document.getElementById('status');
 
+        function setStatus(message, state = 'normal') {
+            statusEl.textContent = message;
+            statusEl.className = 'status-banner' + (state ? ' ' + state : '');
+        }
+
         client.on('connect', () => {
-            statusEl.innerText = 'Connected. Waiting for data...';
-            statusEl.className = 'status-banner';
-            client.subscribe('patient/sensor');
-            client.subscribe('patient/alert');
+            setStatus('Connected. Waiting for simulated readings...', 'normal');
+            client.subscribe(['patient/sensor', 'patient/alert'], (error) => {
+                if (error) setStatus('Connected, but topic subscription failed', 'error');
+            });
         });
+
+        client.on('reconnect', () => setStatus('Reconnecting to MQTT...', 'warning'));
+        client.on('offline', () => setStatus('MQTT connection offline', 'error'));
+        client.on('close', () => setStatus('MQTT connection closed', 'error'));
+        client.on('error', () => setStatus('MQTT connection error', 'error'));
 
         client.on('message', (topic, message) => {
-            const msg = message.toString();
+            const payload = message.toString();
 
             if (topic === 'patient/sensor') {
+                let data;
                 try {
-                    const data = JSON.parse(msg);
-                    hrElement.innerText = data.hr;
-                    document.getElementById('spo2').innerText = data.spo2;
-                    document.getElementById('temp').innerText = data.temp.toFixed(1);
-                    
-                    // Add heartbeat animation to HR
-                    if(data.hr > 0) hrElement.classList.add('heartbeat-active');
+                    data = JSON.parse(payload);
+                } catch (error) {
+                    setStatus('Received invalid sensor JSON', 'error');
+                    console.error('Invalid sensor JSON:', payload);
+                    return;
+                }
 
-                    // If we receive normal data, clear the critical state
-                    if (!statusEl.classList.contains('critical')) {
-                        statusEl.innerText = 'Patient Status: NORMAL';
-                        statusEl.className = 'status-banner';
-                    }
-                } catch (e) {
-                    console.error("Invalid JSON", msg);
+                if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+                    setStatus('Sensor message must be a JSON object', 'error');
+                    return;
+                }
+
+                const { hr, spo2, temp } = data;
+                const readingsAreValid =
+                    typeof hr === 'number' &&
+                    Number.isInteger(hr) &&
+                    typeof spo2 === 'number' &&
+                    Number.isInteger(spo2) &&
+                    typeof temp === 'number' &&
+                    Number.isFinite(hr) &&
+                    Number.isFinite(spo2) &&
+                    Number.isFinite(temp);
+
+                if (!readingsAreValid) {
+                    setStatus('Sensor message is missing valid numeric readings', 'error');
+                    return;
+                }
+
+                hrElement.textContent = String(hr);
+                spo2Element.textContent = String(spo2);
+                tempElement.textContent = temp.toFixed(1);
+
+                const critical = hr > 120 || spo2 < 92;
+                hrElement.classList.toggle('heartbeat-active', hr > 120);
+
+                // Re-evaluate the displayed state on every new sample so a
+                // previous critical banner clears after readings recover.
+                if (critical) {
+                    setStatus('CRITICAL DEMO THRESHOLD DETECTED', 'critical');
+                } else {
+                    setStatus('Simulated readings received • No demo threshold exceeded', 'normal');
+                }
+                return;
+            }
+
+            if (topic === 'patient/alert') {
+                if (payload === 'CRITICAL') {
+                    setStatus('CRITICAL ALERT • Simulated threshold crossed', 'critical');
+                } else if (payload === 'ALARM_ON') {
+                    setStatus('Manual alarm activated', 'warning');
+                } else if (payload === 'ALARM_OFF') {
+                    setStatus('Manual alarm deactivated', 'normal');
                 }
             }
-
-            if (topic === 'patient/alert' && msg === 'CRITICAL') {
-                statusEl.innerText = '⚠️ CRITICAL ALERT ⚠️';
-                statusEl.className = 'status-banner critical';
-            }
-        });
-
-        client.on('error', (err) => {
-            statusEl.innerText = 'MQTT Connection Error';
-            statusEl.className = 'status-banner critical';
         });
     </script>
 </body>
