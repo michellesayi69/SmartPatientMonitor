@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Arduino CLI
         uses: arduino/setup-arduino-cli@v2
@@ -75,11 +75,37 @@ jobs:
             --output-dir build/wokwi \
             "$RUNNER_TEMP/WokwiBuild/SmartPatientMonitor"
 
+      - name: Validate Wokwi circuit and firmware paths
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import tomllib
+
+          project = pathlib.Path("simulation/wokwi")
+          diagram = json.loads((project / "diagram.json").read_text(encoding="utf-8"))
+          config = tomllib.loads((project / "wokwi.toml").read_text(encoding="utf-8"))
+
+          parts = {part["id"]: part["type"] for part in diagram["parts"]}
+          assert parts.get("esp") == "board-esp32-s3-devkitc-1", parts
+          assert config["wokwi"]["version"] == 1
+
+          connected = {frozenset(connection[:2]) for connection in diagram["connections"]}
+          assert frozenset(("esp:2", "resistor1:1")) in connected
+          assert frozenset(("button1:1.l", "esp:4")) in connected
+
+          for key in ("firmware", "elf"):
+              artifact = (project / config["wokwi"][key]).resolve()
+              assert artifact.is_file(), f"Missing Wokwi {key}: {artifact}"
+
+          print("Wokwi diagram, ESP32-S3 board, GPIO connections, firmware and ELF paths are valid.")
+          PY
+
       - name: Test dashboard telemetry and alert handling
         run: node dashboard/tests/dashboard.test.cjs
 
       - name: Upload firmware build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smartpatientmonitor-esp32s3-firmware
           if-no-files-found: error
