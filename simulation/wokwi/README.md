@@ -31,8 +31,8 @@ arduino-cli lib install "PubSubClient@2.8.0"
 arduino-cli lib install "ArduinoJson@7.4.3"
 ```
 
-1. Make a temporary sketch directory, for example
-   `/tmp/SmartPatientMonitor`.
+1. Make a temporary sketch directory named
+   `/tmp/SmartPatientMonitor-Wokwi`.
 2. Copy `firmware/SmartPatientMonitor.ino` into that directory, naming it
    `SmartPatientMonitor.ino`.
 3. Create a local `secrets.h` in that temporary directory with the Wokwi
